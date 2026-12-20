@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0912" />
+    <title>Pellicule — Ton cinéma, à ta façon</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script defer src="js/catalog.js"></script>
+    <link rel="icon" type="image/svg+xml" href="images/reel.svg" />
+    <link rel="stylesheet" href="css/navigation.css" />
+    <script defer src="js/collection.js"></script>
+    <script defer src="js/home.js"></script>
+    <script defer src="js/search.js"></script>
+    <link rel="stylesheet" href="css/home.css" />
+  </head>
+  <body class="home">
+    <div class="save-warning" role="alert" hidden data-storage-warning>
+      Stockage indisponible ou illisible. Tes modifications restent temporaires. Exporte ta collection avant
+      de quitter.
+    </div>
+    <header class="topbar">
+      <a class="wordmark" href="index.html" aria-label="Pellicule, accueil"
+        ><img src="images/reel.svg" alt="" width="34" height="34" />pellicule</a
+      >
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a href="index.html" aria-current="page">Accueil</a>
+        <a href="watchlist.html">Ma bibliothèque</a>
+        <a href="watchlist.html#favoris" class="favorites-link">Favoris</a>
+      </nav>
+      <button
+        class="quick-search"
+        data-tmdb-search
+        type="button"
+        aria-label="Rechercher un titre"
+        aria-keyshortcuts="/"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="7.5" />
+          <path d="m16 16 5 5" />
+        </svg>
+        <span>Rechercher un titre</span><kbd>/</kbd>
+      </button>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="intro-title">
+        <div class="scene" aria-hidden="true">
+          <img src="images/scenes/interstellar.webp" alt="" fetchpriority="high" data-scene="interstellar" />
+        </div>
+        <div class="hero-inner">
+          <div class="intro">
+            <h1 id="intro-title">Ton cinéma,<br />à ta façon<span>.</span></h1>
+            <p>
+              Garde une trace de ce que tu regardes, note tes coups de cœur et prépare ta prochaine soirée
+              ciné.
+            </p>
+            <div class="hero-actions">
+              <a class="action primary" href="watchlist.html">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="4" height="18" rx="1" />
+                  <path d="M11 3v18M15 4l4-1 3 17-4 1z" /></svg
+                >Ma bibliothèque
+              </a>
+              <a class="action secondary" href="#decouvrir">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9.5" />
+                  <path d="m16 8-2.5 5.5L8 16l2.5-5.5z" /></svg
+                >Explorer
+              </a>
+            </div>
+          </div>
+          <div class="credits">
+            <button class="scene-info" type="button" data-info aria-live="polite">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5m0-9v.5" />
+              </svg>
+              <strong data-feature-title>Interstellar</strong><span data-feature-year>2014</span>
+            </button>
+            <div class="slide-controls" aria-label="Changer le film à l’affiche" role="group">
+              <button type="button" aria-label="Interstellar" aria-pressed="true"></button>
+              <button type="button" aria-label="Dune, deuxième partie" aria-pressed="false"></button>
+              <button type="button" aria-label="A Silent Voice" aria-pressed="false"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="picks" id="decouvrir" aria-labelledby="picks-title">
+        <div class="rail-head">
+          <h2 id="picks-title">À découvrir</h2>
+          <button class="expand" type="button" aria-controls="rail" aria-expanded="false">Tout voir</button>
+          <div class="rail-controls">
+            <button type="button" aria-label="Titres précédents" data-prev disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+            </button>
+            <button type="button" aria-label="Titres suivants" data-next>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="rail"></div>
+      </section>
+    </main>
+    <footer class="home-footer"><span>pellicule</span><a href="watchlist.html">Ma bibliothèque ↗</a></footer>
+    <dialog class="detail" data-detail-dialog aria-labelledby="detail-title">
+      <button class="icon-button" type="button" data-close-dialog="detail" aria-label="Fermer">×</button>
+      <div class="detail-inner">
+        <img alt="" data-cover width="220" height="330" />
+        <div>
+          <div class="info-meta"></div>
+          <h2 id="detail-title"></h2>
+          <p data-synopsis></p>
+          <button class="action primary" type="button" data-save>Ajouter à ma bibliothèque</button>
+          <a class="action secondary" data-view hidden>Voir dans ma bibliothèque ↗</a>
+          <p class="feedback" role="status"></p>
+        </div>
+      </div>
+    </dialog>
+    <dialog data-tmdb-dialog aria-labelledby="tmdb-title">
+      <div class="dialog-head">
+        <h2 id="tmdb-title">Explorer le catalogue</h2>
+        <button class="icon-button" type="button" data-close-dialog="tmdb" aria-label="Fermer">×</button>
+      </div>
+      <div class="dialog-content">
+        <p class="help-copy" data-catalog-info></p>
+        <form data-tmdb-form>
+          <div class="field">
+            <label for="tmdb-query">Titre du film ou de la série</label
+            ><input
+              id="tmdb-query"
+              data-tmdb-query
+              maxlength="80"
+              name="query"
+              required
+              placeholder="Ex. Dune, Arcane, Interstellar"
+            />
+          </div>
+          <div class="dialog-actions"><button class="add-button" type="submit">Rechercher</button></div>
+        </form>
+        <div class="tmdb-results" data-tmdb-results aria-live="polite"></div>
+      </div>
+    </dialog>
+
+    <div class="toast" role="status" aria-live="polite" data-toast></div>
+  </body>
+</html>

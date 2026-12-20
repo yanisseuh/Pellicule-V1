@@ -1,0 +1,123 @@
+:root {
+  --gutter: max(5.5vw, (100vw - 1510px)/2);
+  --accent: #ff56b3;
+}
+.topbar {
+  padding-inline: var(--gutter);
+  height: 78px;
+  justify-content: flex-start;
+  gap: clamp(38px, 6vw, 104px);
+}
+.wordmark,
+.main-nav a {
+  text-decoration: none;
+  color: inherit;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 700 26px/1 var(--display);
+  letter-spacing: -1.3px;
+}
+.wordmark img {
+  display: block;
+  filter: drop-shadow(0 1px 9px #fe359434);
+}
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.7vw, 48px);
+}
+.main-nav a {
+  position: relative;
+  font-size: 15px;
+  font-weight: 550;
+  color: #d5d0df;
+  padding: 11px 0;
+}
+.main-nav a[aria-current],
+.main-nav a:hover {
+  color: white;
+}
+.main-nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+}
+.topbar-right,
+.quick-search {
+  margin-left: auto;
+}
+.poster {
+  aspect-ratio: 2/3;
+}
+.poster img {
+  display: block;
+}
+.poster:has(img) .poster-shade {
+  display: none;
+}
+.poster img:hover {
+  transform: none;
+}
+.tmdb-result img,
+.result-poster-fallback {
+  height: auto;
+  aspect-ratio: 2/3;
+}
+.result-poster-fallback {
+  color: #ffd7ed;
+}
+@media (max-width: 920px) {
+  .topbar {
+    gap: 24px;
+    padding-inline: 4vw;
+  }
+  .main-nav a {
+    font-size: 14px;
+  }
+  .wordmark {
+    font-size: 23px;
+  }
+  .wordmark img {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 55px 40px;
+    height: auto;
+    gap: 0 12px;
+    padding: 4px 5vw 0;
+  }
+  .main-nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+    gap: 24px;
+  }
+  .main-nav a {
+    font-size: 13px;
+    padding: 9px 0 11px;
+  }
+  .topbar-right {
+    gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .tmdb-state {
+    display: none;
+  }
+  .main-nav {
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
