@@ -102,3 +102,7 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 ## Documentation TMDB
 
 [Authentification](https://developer.themoviedb.org/docs/authentication-application) · [Découvrir les films](https://developer.themoviedb.org/reference/discover-movie) · [Découvrir les séries](https://developer.themoviedb.org/reference/discover-tv) · [Recherche](https://developer.themoviedb.org/reference/search-multi) · [Limites et erreurs](https://developer.themoviedb.org/docs/errors)
+
+## Déploiement Vercel
+
+Importer le dépôt avec le preset Other et le dossier racine `./`. Le fichier `vercel.json` sert le dossier `public` et le navigateur appelle la fonction Node `api/tmdb.js` en production. Configurer `TMDB_API_KEY` (clé v3) dans les variables Production puis redéployer. Tester `/api/tmdb?action=status` puis `/api/tmdb?action=discover&type=movie&page=1`. Le serveur PHP reste disponible pour le développement local. Le relais Vercel utilise un cache partagé de courte durée ; il ne possède pas de limite distribuée par IP. Pour une diffusion importante, ajouter une protection de débit côté plateforme.

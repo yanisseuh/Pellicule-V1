@@ -1,0 +1,1 @@
+{"framework":null,"buildCommand":null,"outputDirectory":"public","rewrites":[{"source":"/tmdb.php","destination":"/api/tmdb"},{"source":"/public/tmdb.php","destination":"/api/tmdb"},{"source":"/public/:path*","destination":"/:path*"}]}

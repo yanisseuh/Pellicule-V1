@@ -42,7 +42,7 @@ async function tmdbPage({ query = '', type = 'movie', page = 1, token = '', sign
     const params = new URLSearchParams(
       query ? { action: 'search', q: query, page } : { action: 'discover', type, page },
     );
-    url = './tmdb.php?' + params;
+    url = tmdbEndpoint + '?' + params;
   }
   const response = await fetch(url, {
     headers,

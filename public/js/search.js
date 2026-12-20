@@ -12,10 +12,10 @@ function updateConnectionState(available) {
       ? 'TMDB configuré'
       : 'Catalogue local';
     document.querySelector('[data-source]').textContent = available
-      ? 'Les recherches passent par le serveur PHP. Les affiches viennent de TMDB.'
+      ? 'Les recherches passent par le serveur. Les affiches viennent de TMDB.'
       : 'Le catalogue local contient ' +
         localCatalog.length +
-        ' titres. Utilise l’ajout manuel pour les autres ou configure TMDB sur ton serveur PHP.';
+        ' titres. Utilise l’ajout manuel pour les autres ou configure TMDB sur ton serveur.';
   }
   document.querySelector('[data-catalog-info]').textContent = available
     ? 'Saisis un titre et lance la recherche sur TMDB.'
@@ -25,7 +25,7 @@ function updateConnectionState(available) {
 async function checkTmdbStatus() {
   if (location.protocol === 'file:' || document.documentElement.hasAttribute('data-static')) return;
   try {
-    const response = await fetch('./tmdb.php?action=status', {
+    const response = await fetch(tmdbEndpoint + '?action=status', {
       cache: 'no-store',
       signal: AbortSignal.timeout(4500),
     });
@@ -85,7 +85,7 @@ async function searchCatalog(query) {
   const timer = setTimeout(() => controller.abort('timeout'), 12000);
   try {
     const params = new URLSearchParams({ action: 'search', q: query });
-    const response = await fetch('./tmdb.php?' + params, { signal: controller.signal });
+    const response = await fetch(tmdbEndpoint + '?' + params, { signal: controller.signal });
     const data = await response.json();
     if (controller.signal.aborted) return;
     if (!response.ok || !Array.isArray(data.results)) {

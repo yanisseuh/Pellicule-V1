@@ -25,14 +25,14 @@ function connectionState() {
   sourceMessage.textContent = personalToken
     ? 'Jeton personnel actif dans cet onglet.'
     : serverReady
-      ? 'Le serveur PHP est configuré pour TMDB.'
+      ? 'Le serveur est configuré pour TMDB.'
       : 'Catalogue local actif. Tu peux connecter TMDB pour découvrir d’autres titres.';
 }
 
 async function checkServer() {
   if (location.protocol === 'file:' || document.documentElement.hasAttribute('data-static')) return;
   try {
-    const response = await fetch('./tmdb.php?action=status', {
+    const response = await fetch(tmdbEndpoint + '?action=status', {
       cache: 'no-store',
       signal: AbortSignal.timeout(4500),
     });
@@ -59,7 +59,7 @@ connectForm.addEventListener('submit', async (event) => {
   field.value = '';
   if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
     sourceMessage.textContent =
-      'Utilise le jeton de lecture TMDB. La clé v3 se configure dans le fichier .env du serveur.';
+      'Utilise le jeton de lecture TMDB. la clé v3 se configure dans les variables du serveur.';
     return;
   }
   const submit = connectForm.querySelector('button');

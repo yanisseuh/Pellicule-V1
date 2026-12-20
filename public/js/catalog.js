@@ -205,3 +205,6 @@ function loadPoster(image, item, onFailure) {
   };
   image.src = posterFor(item);
 }
+
+// Vercel utilise une fonction Node ; le serveur PHP local reste compatible.
+const tmdbEndpoint = typeof location !== 'undefined' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) ? './tmdb.php' : '/api/tmdb';
