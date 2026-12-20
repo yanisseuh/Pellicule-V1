@@ -15,6 +15,28 @@ Pellicule est une application web de découverte et de gestion de films et séri
 
 [Accéder à Pellicule](https://pellicule-gamma.vercel.app)
 
+
+## 📸 Aperçu de l'application
+
+### Page d'accueil
+
+Une interface immersive dédiée à la découverte cinématographique.
+
+![Page d'accueil](screenshots/accueil.png)
+
+### Bibliothèque personnelle
+
+Un espace permettant d'organiser et de retrouver ses films et séries.
+
+![Bibliothèque personnelle](screenshots/biblioth%C3%A8que.png)
+
+### Favoris
+
+Un espace dédié aux œuvres préférées de l'utilisateur.
+
+![Favoris](screenshots/favoris.png)
+
+
 ## Présentation du projet
 
 Pellicule est un projet personnel réalisé dans le cadre de ma formation Développeur Web et Web Mobile (DWWM) à l'ADRAR.
