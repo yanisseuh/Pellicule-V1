@@ -6,27 +6,19 @@ const resultArea = explorer.querySelector('[data-tmdb-results]');
 const notice = explorer.querySelector('[data-catalog-info]');
 const recovery = explorer.querySelector('[data-recovery]');
 const searchPages = explorer.querySelector('[data-search-pages]');
-const connectForm = document.querySelector('[data-connect]');
 const sourceMessage = document.querySelector('[data-source]');
-const disconnect = document.querySelector('[data-disconnect]');
 let serverReady = false;
-let personalToken = '';
 let localOnly = false;
 let browseType = 'movie';
 let request;
 let pageNumber = 1;
 let typingTimer;
-let connectionRequest;
-const remote = () => !localOnly && !!(serverReady || personalToken);
+const remote = () => !localOnly && serverReady;
 
 function connectionState() {
-  connectForm.hidden = !!personalToken;
-  disconnect.hidden = !personalToken;
-  sourceMessage.textContent = personalToken
-    ? 'Jeton personnel actif dans cet onglet.'
-    : serverReady
+  sourceMessage.textContent = serverReady
       ? 'Le serveur est configuré pour TMDB.'
-      : 'Catalogue local actif. Tu peux connecter TMDB pour découvrir d’autres titres.';
+      : 'Catalogue local actif. TMDB est indisponible.';
 }
 
 async function checkServer() {
@@ -38,8 +30,8 @@ async function checkServer() {
     });
     if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
       serverReady = (await response.json()).configured === true;
-      if (!connectionRequest) connectionState();
-      if (serverReady && explorer.open && !personalToken && !localOnly) loadResults(1);
+      connectionState();
+      if (serverReady && explorer.open && !localOnly) loadResults(1);
     }
   } catch {
     serverReady = false;
@@ -52,51 +44,7 @@ function explainError(error) {
   return error.name === 'AbortError' ? 'Le serveur met trop de temps à répondre.' : error.message;
 }
 
-connectForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const field = connectForm.querySelector('input');
-  const token = field.value.trim().replace(/^Bearer\s+/i, '');
-  field.value = '';
-  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
-    sourceMessage.textContent =
-      'Utilise le jeton de lecture TMDB. la clé v3 se configure dans les variables du serveur.';
-    return;
-  }
-  const submit = connectForm.querySelector('button');
-  submit.disabled = true;
-  const controller = (connectionRequest = new AbortController());
-  const timer = setTimeout(() => controller.abort(), 12000);
-  sourceMessage.textContent = 'Vérification auprès de TMDB…';
-  try {
-    await tmdbPage({ token, signal: controller.signal });
-    if (settingsDialog.open && !controller.signal.aborted) {
-      personalToken = token;
-      connectionState();
-    }
-  } catch (error) {
-    if (settingsDialog.open) sourceMessage.textContent = explainError(error);
-  } finally {
-    clearTimeout(timer);
-    connectionRequest = null;
-    submit.disabled = false;
-  }
-});
-disconnect.onclick = () => {
-  personalToken = '';
-  connectionState();
-};
-window.addEventListener('pagehide', () => {
-  stopLoading();
-  personalToken = '';
-  connectionRequest?.abort();
-  connectForm.reset();
-  connectionState();
-});
-settingsDialog.addEventListener('close', () => {
-  connectionRequest?.abort();
-  connectForm.reset();
-  connectionState();
-});
+window.addEventListener('pagehide',stopLoading);
 
 function catalogCard(item, index) {
   const card = createElement('button', 'candidate');
@@ -146,7 +94,10 @@ function catalogCard(item, index) {
     explorer.close();
     showToast(item.title + (favorite ? ' ajouté à tes favoris' : ' ajouté à ta bibliothèque'));
   };
-  return card;
+  if (!window.pellicule) return card;
+  const wrapper = createElement('div','catalog-item');
+  wrapper.append(card,titleLink(item));
+  return wrapper;
 }
 
 function stopLoading() {
@@ -172,7 +123,7 @@ async function loadResults(page) {
   notice.textContent = online ? 'Chargement…' : '';
   try {
     const result = online
-      ? await tmdbPage({ page, query, type: browseType, token: personalToken, signal: controller.signal })
+      ? await tmdbPage({ page, query, type: browseType, signal: controller.signal })
       : { entries: findLocal(query), pages: 1, page: 1 };
     if (request !== controller) return;
     if (result.pages < page) return loadResults(result.pages);

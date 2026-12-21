@@ -24,7 +24,7 @@ fileInput.addEventListener('change', async () => {
   if (!file) return;
   fileInput.value = '';
   try {
-    if (file.size > 5 * 1024 * 1024) throw new Error();
+    if (file.size > 4000000) throw new Error();
     const data = JSON.parse(await file.text());
     if (
       data.version !== 1 ||
@@ -44,8 +44,7 @@ fileInput.addEventListener('change', async () => {
       }
       links.set(entry.id, list.id);
     }
-    const firstImport = playlists.length === 0 && JSON.stringify(items) === JSON.stringify(STARTER_ITEMS);
-    const nextItems = firstImport ? [] : items.slice();
+    const nextItems = items.slice();
     const known = new TitleIndex(nextItems);
     const ids = new Set(nextItems.map((item) => item.id));
     const previousCount = nextItems.length;
@@ -59,14 +58,14 @@ fileInput.addEventListener('change', async () => {
     items = nextItems;
     playlists = nextLists;
     persistItems();
-    persistPlaylists();
+    if (!window.pellicule?.user) persistPlaylists();
     clearFilters();
     render();
     transfer.textContent = temporary
       ? 'Import temporaire. Stockage indisponible.'
       : added + ' titre(s) ajouté(s). Les fiches existantes ont été conservées.';
   } catch {
-    transfer.textContent = 'Sauvegarde invalide. Choisis un export JSON de Pellicule de 5 Mo maximum.';
+    transfer.textContent = 'Sauvegarde invalide. Choisis un export JSON de Pellicule de 4 Mo maximum.';
   }
 });
 
@@ -117,12 +116,13 @@ function updatePages(nav, page, total) {
 
 function makeCard(item) {
   const card = createElement('article', 'film-card');
+  card.dataset.id = item.id;
   const art = createElement('div', 'film-art');
   const open = createElement('button', 'cover-button');
   open.type = 'button';
-  open.setAttribute('aria-label', 'Modifier ' + item.title);
+  open.setAttribute('aria-label', 'Voir la fiche de ' + item.title);
   open.append(makePoster(item));
-  open.addEventListener('click', () => openEditor(item));
+  open.addEventListener('click', () => showFilm(item));
   const favorite = createElement('button', 'heart');
   favorite.type = 'button';
   favorite.append(icon('heart'));
@@ -138,7 +138,7 @@ function makeCard(item) {
     item.favorite = !item.favorite;
     persistItems();
     if (isFavorites()) render();
-    else paintHeart();
+    else { paintHeart(); renderFeature(); }
   });
   const status = createElement('label', 'status-chip');
   status.dataset.status = item.status;
@@ -149,6 +149,7 @@ function makeCard(item) {
   }
   select.addEventListener('change', () => {
     item.status = select.value;
+    if (item.status === 'watched') item.watchedAt = Date.now();
     persistItems();
     render();
   });
@@ -168,8 +169,8 @@ function makeCard(item) {
   );
   if (item.rating) {
     const rating = createElement('span', 'stars');
-    rating.append(icon('star'), String(item.rating));
-    rating.setAttribute('aria-label', item.rating + ' sur 10');
+    rating.append(icon('star'), String(item.rating / 2));
+    rating.setAttribute('aria-label', item.rating / 2 + ' sur 5');
     meta.append(rating);
   }
   card.append(art, row, meta);
@@ -181,20 +182,38 @@ function makeCard(item) {
   return card;
 }
 
+const genreFilter = document.querySelector('#genre-filter');
+const yearFilter = document.querySelector('#year-filter');
+const mobileQuery = document.querySelector('.mobile-query');
+mobileQuery.oninput = () => {
+  localSearch.value = mobileQuery.value;
+  localSearch.dispatchEvent(new Event('input'));
+};
+genreFilter.onchange = yearFilter.onchange = resetPage;
+
+function updateFilter(select, values) {
+  const selected = select.value;
+  select.replaceChildren(select.options[0]);
+  for (const value of new Set(values.filter(Boolean))) select.add(new Option(value,value));
+  select.value = selected;
+  if (select.selectedIndex < 0) select.selectedIndex = 0;
+}
+
 function clearFilters(playlistId = '') {
   currentPage = 1;
   statusFilter = 'all';
   typeSelect.value = typeFilter = 'all';
   activePlaylistId = playlistId;
-  localSearch.value = '';
+  genreFilter.value = yearFilter.value = mobileQuery.value = localSearch.value = '';
 }
 
 function render() {
+  renderFeature();
   const favorites = isFavorites();
   document.body.classList.toggle('favorites', favorites);
   const heading = favorites ? 'Mes favoris' : 'Ma bibliothèque';
   document.querySelector('[data-heading]').textContent = heading;
-  document.title = 'Pellicule — ' + heading;
+  document.title = 'Pellicule — ' + (feature.querySelector('h1')?.textContent || heading);
   document.querySelector('[data-add-label]').textContent = favorites
     ? 'Ajouter un favori'
     : 'Ajouter un titre';
@@ -210,7 +229,12 @@ function render() {
   if (!list) activePlaylistId = '';
   activeList.hidden = !list;
   activeList.textContent = list ? list.name + ' ×' : '';
+  mobileQuery.value = localSearch.value;
+  updateFilter(genreFilter,items.flatMap(item => (item.genre || '').split(', ')).sort());
+  updateFilter(yearFilter,items.map(item => item.year).sort((a,b)=>b-a));
   const result = filteredLibrary(items, {
+    genre: genreFilter.value,
+    year: yearFilter.value,
     favorites,
     query: localSearch.value,
     playlist: activePlaylistId,
@@ -315,7 +339,7 @@ function renderPlaylists() {
         if (item.playlistId === playlist.id) item.playlistId = '';
       });
       if (activePlaylistId === playlist.id) activePlaylistId = '';
-      persistPlaylists();
+      if (!window.pellicule?.user) persistPlaylists();
       persistItems();
       render();
       showToast(`Playlist « ${playlist.name} » supprimée`);
@@ -396,6 +420,7 @@ editor.addEventListener('submit', (event) => {
       showToast('Ce titre a été retiré dans un autre onglet.');
       return;
     }
+    if (data.status === 'watched' && current.status !== 'watched') data.watchedAt = Date.now();
     Object.assign(current, data);
     persistItems();
     render();
@@ -451,7 +476,17 @@ document.querySelector('[data-open-settings]').addEventListener('click', () => {
 
 document.querySelector('[data-remove-title]').addEventListener('click', () => {
   if (!editing || !confirm('Retirer « ' + editing.title + ' » de ta bibliothèque ?')) return;
-  items = items.filter((item) => item.id !== editing.id);
+  const removed = editing.id;
+  const card = [...grid.children].find(entry=>entry.dataset.id===removed);
+  if (card && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const rect = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true);
+    ghost.inert = true;
+    Object.assign(ghost.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',zIndex:5});
+    document.body.append(ghost);
+    ghost.animate([{opacity:1},{opacity:0,transform:'scale(.94)'}],180).finished.finally(()=>ghost.remove());
+  }
+  items = items.filter((item) => item.id !== removed);
   persistItems();
   addDialog.close();
   render();

@@ -61,6 +61,8 @@ function onItemAdded(item) {
 
 function openDetail(entry) {
   selected = entry;
+  detail.querySelector('.title-link')?.remove();
+  if (window.pellicule) feedback.before(titleLink(entry));
   document.querySelector('#detail-title').textContent = entry.title;
   detail.querySelector('.info-meta').textContent = [TYPE_LABELS[entry.type], entry.year, entry.genre].join(
     '  ·  ',

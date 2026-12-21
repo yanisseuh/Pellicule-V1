@@ -161,6 +161,14 @@ function sameTitle(a, b) {
   );
 }
 
+const genreNames = {
+  28:'Action',12:'Aventure',16:'Animation',35:'Comédie',80:'Crime',99:'Documentaire',
+  18:'Drame',10751:'Familial',14:'Fantastique',36:'Histoire',27:'Horreur',10402:'Musique',
+  9648:'Mystère',10749:'Romance',878:'Science-fiction',10770:'Téléfilm',53:'Thriller',
+  10752:'Guerre',37:'Western',10759:'Action et aventure',10762:'Enfants',10763:'Actualités',
+  10764:'Téléréalité',10765:'Science-fiction et fantastique',10766:'Soap',10767:'Talk-show',10768:'Guerre et politique'
+};
+
 function fromTmdb(result) {
   const tv = result.media_type === 'tv';
   const genres = result.genre_ids || [];
@@ -173,6 +181,8 @@ function fromTmdb(result) {
     year: date?.slice(0, 4) || '',
     type,
     tmdbId: result.id,
+    genre: genres.map(id=>genreNames[id]).filter(Boolean).join(', '),
+    synopsis: result.overview || '',
     tmdbType: result.media_type,
     poster: result.poster_path ? 'https://image.tmdb.org/t/p/w500' + result.poster_path : '',
   };
@@ -207,4 +217,19 @@ function loadPoster(image, item, onFailure) {
 }
 
 // Vercel utilise une fonction Node ; le serveur PHP local reste compatible.
-const tmdbEndpoint = typeof location !== 'undefined' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) ? './tmdb.php' : '/api/tmdb';
+const tmdbEndpoint = globalThis.pellicule ? './tmdb.php' : typeof location !== 'undefined' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) ? './tmdb.php' : '/api/tmdb';
+
+function titleUrl(item) {
+  if (item.tmdbId && ['movie','tv'].includes(item.tmdbType)) {
+    return '/titre?' + new URLSearchParams({type:item.tmdbType,id:item.tmdbId});
+  }
+  return '/titre?' + new URLSearchParams({q:item.title, year:item.year || '', type:item.type});
+}
+
+function titleLink(item) {
+  const link = document.createElement('a');
+  link.href = titleUrl(item);
+  link.textContent = 'Fiche TMDB ↗';
+  link.className = 'title-link';
+  return link;
+}

@@ -70,17 +70,16 @@ test('Les pages de recherche excluent les personnes et les résultats illisibles
   assert.equal(data.pages, 500);
   assert.throws(() => normalizePage({}, '', 1));
 });
-test('Recherche et découverte des séries, jeton uniquement en en-tête', async () => {
+test('Recherche et découverte des séries, via le proxy serveur', async () => {
   const calls = [];
   const { tmdbPage } = client(async (url, options) => {
     calls.push({ url, options });
     return { ok: true, json: async () => ({ total_pages: 3, results: [{ name: 'Test', id: 1 }] }) };
   });
-  const result = await tmdbPage({ page: 2, type: 'tv', token: 'test-only' });
+  const result = await tmdbPage({ page: 2, type: 'tv' });
   assert.equal(result.entries[0].type, 'series');
-  assert.match(calls[0].url, /^https:\/\/api\.themoviedb\.org\/3\/discover\/tv\?/);
-  assert.ok(!calls[0].url.includes('test-only'));
-  assert.equal(calls[0].options.headers.Authorization, 'Bearer test-only');
+  assert.match(calls[0].url, /action=discover&type=tv/);
+  assert.equal(calls[0].options.headers.Authorization, undefined);
   assert.equal(calls[0].options.redirect, 'error');
   await tmdbPage({ query: 'A & B', page: 3 });
   const url = new URL(calls[1].url, 'http://localhost/');

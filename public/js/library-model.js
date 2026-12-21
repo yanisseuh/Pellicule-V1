@@ -53,6 +53,8 @@ function filteredLibrary(source, options) {
     if (favorites && !item.favorite) continue;
     if (playlist && playlist !== item.playlistId) continue;
     if (type !== 'all' && item.type !== type) continue;
+    if (options.year && String(item.year) !== options.year) continue;
+    if (options.genre && !(item.genre || '').split(', ').includes(options.genre)) continue;
     if (text && !normalizeText([item.title, item.genre, item.notes, item.year].join(' ')).includes(text))
       continue;
     counts.all++;

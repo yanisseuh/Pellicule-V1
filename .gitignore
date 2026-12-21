@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+
+node_modules/
+*.log
+.DS_Store
+
+.vercel/
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+*.pem
+*.key
+*.sql.gz

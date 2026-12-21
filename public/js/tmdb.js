@@ -26,24 +26,14 @@ function normalizePage(data, fallbackType, page) {
   return { page, pages, entries: [...unique.values()] };
 }
 
-async function tmdbPage({ query = '', type = 'movie', page = 1, token = '', signal }) {
+async function tmdbPage({ query = '', type = 'movie', page = 1, signal }) {
   if (!['movie', 'tv'].includes(type) || !Number.isInteger(page) || page < 1 || page > 500)
     throw new Error('Page invalide.');
   const headers = { Accept: 'application/json' };
-  let url;
-  if (token) {
-    const path = query ? 'search/multi' : 'discover/' + type;
-    const params = new URLSearchParams({ language: 'fr-FR', include_adult: 'false', page });
-    if (query) params.set('query', query);
-    else params.set('sort_by', 'popularity.desc');
-    headers.Authorization = 'Bearer ' + token;
-    url = 'https://api.themoviedb.org/3/' + path + '?' + params;
-  } else {
-    const params = new URLSearchParams(
-      query ? { action: 'search', q: query, page } : { action: 'discover', type, page },
-    );
-    url = tmdbEndpoint + '?' + params;
-  }
+  const params = new URLSearchParams(
+    query ? { action: 'search', q: query, page } : { action: 'discover', type, page },
+  );
+  const url = tmdbEndpoint + '?' + params;
   const response = await fetch(url, {
     headers,
     signal,

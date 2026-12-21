@@ -1,0 +1,22 @@
+services:
+  pellicule:
+    environment:
+      PELLICULE_TEST: "1"
+    command: ["sh", "-ec", "php /var/www/src/migrate.php && php /var/www/tests/migration.php && exec apache2-foreground"]
+    volumes:
+      - ./tests:/var/www/tests:ro
+    ports: !reset []
+  db:
+    volumes:
+      - type: tmpfs
+        target: /var/lib/mysql
+  browser:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    volumes:
+      - ./tests:/runner/tests:ro
+      - ./public:/runner/public:ro
+    command: node tests/browser.cjs
+    depends_on:
+      - pellicule

@@ -63,11 +63,12 @@ function resultRow(data) {
     tmdbDialog.close();
     showToast(data.title + ' ajouté à ta collection');
   });
+  if (window.pellicule) info.append(titleLink(data));
   row.append(info, add);
   return row;
 }
 
-async function searchCatalog(query) {
+async function searchCatalog(query,page = 1) {
   pendingSearch?.abort();
   const controller = new AbortController();
   pendingSearch = controller;
@@ -84,7 +85,7 @@ async function searchCatalog(query) {
   results.append(createElement('p', 'tmdb-message', 'Recherche en cours…'));
   const timer = setTimeout(() => controller.abort('timeout'), 12000);
   try {
-    const params = new URLSearchParams({ action: 'search', q: query });
+    const params = new URLSearchParams({ action: 'search', q: query, page });
     const response = await fetch(tmdbEndpoint + '?' + params, { signal: controller.signal });
     const data = await response.json();
     if (controller.signal.aborted) return;
@@ -95,6 +96,13 @@ async function searchCatalog(query) {
       return;
     }
     results.replaceChildren(...data.results.map(fromTmdb).map(resultRow));
+    for (const step of [-1,1]) {
+      if (page+step<1 || page+step>data.total_pages) continue;
+      const button = createElement('button','tmdb-add',step===1 ? 'Suivant' : 'Précédent');
+      button.onclick = () => searchCatalog(query,page+step);
+      results.append(button);
+    }
+    results.scrollTop = 0;
     if (!data.results.length)
       results.append(createElement('p', 'tmdb-message', 'Aucun film ou série trouvé.'));
   } catch {
@@ -114,11 +122,19 @@ document.querySelector('[data-tmdb-search]').addEventListener('click', () => {
   searchInput.focus();
   searchCatalog(searchInput.value);
 });
-tmdbDialog.addEventListener('close', () => pendingSearch?.abort());
+tmdbDialog.addEventListener('close', () => {
+  clearTimeout(searchDelay);
+  pendingSearch?.abort();
+});
+let searchDelay;
 searchInput.addEventListener('input', () => {
+  clearTimeout(searchDelay);
   pendingSearch?.abort();
   if (!tmdbAvailable || !searchInput.value.trim()) searchCatalog(searchInput.value.trim());
-  else results.replaceChildren();
+  else {
+    results.replaceChildren();
+    searchDelay = setTimeout(()=>searchCatalog(searchInput.value.trim()),450);
+  }
 });
 
 document.querySelectorAll('[data-close-dialog]').forEach((button) =>
@@ -135,6 +151,7 @@ document.querySelectorAll('dialog').forEach((dialog) =>
 
 document.querySelector('[data-tmdb-form]').addEventListener('submit', (event) => {
   event.preventDefault();
+  clearTimeout(searchDelay);
   const query = String(new FormData(event.currentTarget).get('query')).trim();
   searchCatalog(query);
 });

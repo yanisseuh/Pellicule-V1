@@ -16,68 +16,12 @@ const POSTER_PALETTES = [
   ['#416953', '#203d38'],
   ['#a54e57', '#472d50'],
 ];
-const STARTER_ITEMS = [
-  {
-    id: 'starter-dune',
-    title: 'Dune : Deuxième partie',
-    type: 'film',
-    year: 2024,
-    genre: 'Science-fiction',
-    status: 'to-watch',
-    rating: '',
-    favorite: true,
-    notes: '',
-    poster: '',
-    tone: 0,
-    createdAt: 4,
-  },
-  {
-    id: 'starter-severance',
-    title: 'Severance',
-    type: 'series',
-    year: 2022,
-    genre: 'Thriller',
-    status: 'watching',
-    rating: '',
-    favorite: false,
-    notes: 'Reprendre à la saison 2.',
-    poster: '',
-    tone: 2,
-    createdAt: 3,
-  },
-  {
-    id: 'starter-chihiro',
-    title: 'Le Voyage de Chihiro',
-    type: 'anime',
-    year: 2001,
-    genre: 'Animation',
-    status: 'watched',
-    rating: 10,
-    favorite: true,
-    notes: '',
-    poster: '',
-    tone: 4,
-    createdAt: 2,
-  },
-  {
-    id: 'starter-bear',
-    title: 'The Bear',
-    type: 'series',
-    year: 2022,
-    genre: 'Comédie dramatique',
-    status: 'to-watch',
-    rating: '',
-    favorite: false,
-    notes: '',
-    poster: '',
-    tone: 1,
-    createdAt: 1,
-  },
-];
+// Les anciennes collections invitées pouvaient contenir ces quatre exemples.
+const demoIds = new Set(['starter-dune', 'starter-severance', 'starter-chihiro', 'starter-bear']);
 
 let temporary = false;
-let items = readList(STORAGE_KEY, STARTER_ITEMS, validItem);
-let playlists = readList(PLAYLISTS_STORAGE_KEY, [], validPlaylist);
+let items = window.pellicule?.user?.collection.items ?? readList(STORAGE_KEY, validItem);
+let playlists = window.pellicule?.user?.collection.playlists ?? readList(PLAYLISTS_STORAGE_KEY, validPlaylist);
 
 let toastTimer;
 
@@ -118,13 +62,13 @@ function warnStorage() {
   document.querySelector('[data-storage-warning]').hidden = false;
 }
 
-function readList(key, initial, valid) {
+function readList(key, valid) {
   try {
     const raw = localStorage.getItem(key);
-    if (raw === null) return initial.map((item) => ({ ...item }));
+    if (raw === null) return [];
     const list = JSON.parse(raw);
     if (!Array.isArray(list) || !list.every(valid)) throw new Error();
-    return list;
+    return key === STORAGE_KEY ? list.filter(item => !demoIds.has(item.id)) : list;
   } catch {
     warnStorage();
     return [];
@@ -132,6 +76,7 @@ function readList(key, initial, valid) {
 }
 
 function persist(key, list) {
+  if (window.pellicule?.user) return saveCollection();
   if (temporary) return;
   try {
     localStorage.setItem(key, JSON.stringify(list));
@@ -141,7 +86,7 @@ function persist(key, list) {
 }
 
 function persistItems() {
-  persist(STORAGE_KEY, items);
+  return persist(STORAGE_KEY, items);
 }
 function persistPlaylists() {
   persist(PLAYLISTS_STORAGE_KEY, playlists);
@@ -178,15 +123,24 @@ function addItem(data, playlistId = '') {
     showToast('Ce titre est déjà dans ta collection.');
     return false;
   }
-  items.unshift({
+  items.unshift(newItem(data,playlistId));
+  persistItems();
+  onItemAdded(items[0]);
+  return true;
+}
+
+function newItem(data,playlistId = '') {
+  return {
     id: createId(),
     title: data.title,
+    synopsis: data.synopsis || '',
     type: data.type || 'film',
     year: data.year || '',
     genre: data.genre || '',
+    watchedAt: data.status === 'watched' ? Date.now() : null,
     status: data.status || 'to-watch',
     rating: data.rating || '',
-    favorite: false,
+    favorite: !!data.favorite,
     notes: data.notes || '',
     poster: data.poster || '',
     tone: Math.floor(Math.random() * POSTER_PALETTES.length),
@@ -194,16 +148,14 @@ function addItem(data, playlistId = '') {
     tmdbType: data.tmdbType || '',
     playlistId: data.playlistId !== undefined ? data.playlistId : playlistId,
     createdAt: Date.now(),
-  });
-  persistItems();
-  onItemAdded(items[0]);
-  return true;
+  };
 }
 
 function refreshCollection() {
+  if (window.pellicule?.user) return;
   if (temporary) return;
-  items = readList(STORAGE_KEY, STARTER_ITEMS, validItem);
-  playlists = readList(PLAYLISTS_STORAGE_KEY, [], validPlaylist);
+  items = readList(STORAGE_KEY, validItem);
+  playlists = readList(PLAYLISTS_STORAGE_KEY, validPlaylist);
   render();
 }
 window.addEventListener('pageshow', (event) => {

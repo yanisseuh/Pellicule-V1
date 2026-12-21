@@ -11,10 +11,12 @@
     <link rel="stylesheet" href="css/navigation.css" />
     <script defer src="js/collection.js"></script>
     <script defer src="js/library-model.js"></script>
+    <script defer src="js/cinema.js"></script>
     <script defer src="js/app.js"></script>
     <link rel="stylesheet" href="css/library.css" />
     <script defer src="js/tmdb.js"></script>
     <script defer src="js/library-search.js"></script>
+    <link rel="stylesheet" href="css/cinema.css">
   </head>
   <body class="library">
     <div class="save-warning" role="alert" hidden data-storage-warning>
@@ -79,7 +81,10 @@
       <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4" /></symbol>
     </svg>
     <main class="shelf">
+
       <div class="backdrop" aria-hidden="true"></div>
+      <div class="identity-row"><span id="summary"></span></div>
+      <section id="feature" hidden></section>
       <section class="shelf-intro" aria-labelledby="page-title">
         <h1 id="page-title"><span data-heading>Ma bibliothèque</span><em>.</em></h1>
         <div class="shelf-actions">
@@ -127,6 +132,11 @@
             <svg aria-hidden="true"><use href="#i-down" /></svg>
           </label>
         </div>
+      </div>
+      <div class="extra-filters">
+        <input type="search" class="mobile-query" placeholder="Rechercher un titre" aria-label="Recherche dans la collection">
+        <select id="genre-filter" aria-label="Genre"><option value="">Tous les genres</option></select>
+        <select id="year-filter" aria-label="Année"><option value="">Toutes les années</option></select>
       </div>
       <button class="active-list" data-active-list hidden></button>
       <div class="covers" data-media-grid></div>
@@ -186,7 +196,7 @@
           </div>
           <div class="field">
             <label for="media-genre">Genre</label
-            ><input id="media-genre" name="genre" maxlength="40" placeholder="Science-fiction" />
+            ><input id="media-genre" name="genre" maxlength="240" placeholder="Science-fiction" />
           </div>
           <div class="field">
             <label for="media-status">Statut</label
@@ -197,15 +207,20 @@
             </select>
           </div>
           <div class="field">
-            <label for="media-rating">Ma note / 10</label
-            ><input
-              id="media-rating"
-              name="rating"
-              type="number"
-              min="1"
-              max="10"
-              placeholder="Laisser vide"
-            />
+            <label for="media-rating">Ma note sur 5</label>
+            <select id="media-rating" name="rating">
+              <option value="">Sans note</option>
+              <option value="1">½ · 0,5 / 5</option>
+              <option value="2">★ · 1 / 5</option>
+              <option value="3">★½ · 1,5 / 5</option>
+              <option value="4">★★ · 2 / 5</option>
+              <option value="5">★★½ · 2,5 / 5</option>
+              <option value="6">★★★ · 3 / 5</option>
+              <option value="7">★★★½ · 3,5 / 5</option>
+              <option value="8">★★★★ · 4 / 5</option>
+              <option value="9">★★★★½ · 4,5 / 5</option>
+              <option value="10">★★★★★ · 5 / 5</option>
+            </select>
           </div>
           <div class="field full">
             <label for="media-playlist">Playlist (facultatif)</label
@@ -273,8 +288,7 @@
       </div>
       <div class="dialog-content">
         <p class="help-copy">
-          Tes titres et tes playlists restent dans ce navigateur. Si tu changes de port ou de navigateur,
-          exporte ta collection avant de partir.
+          En mode invité, tes titres restent sur cet appareil. Avec un compte, recharge la page pour retrouver tes derniers changements.
         </p>
         <div class="dialog-actions">
           <button class="secondary-button" type="button" data-import>Importer</button>
@@ -285,28 +299,7 @@
         <section class="connection">
           <h3>Catalogue TMDB</h3>
           <p data-source role="status"></p>
-          <form data-connect autocomplete="off">
-            <label for="tmdb-token">Jeton de lecture TMDB</label>
-            <input
-              id="tmdb-token"
-              type="password"
-              maxlength="1600"
-              placeholder="API Read Access Token"
-              required
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <p class="help-copy">
-              Session privée de cet onglet. Le jeton est envoyé uniquement à TMDB et disparaît au
-              rechargement. Pour une configuration permanente, utilise les variables d’environnement du serveur.
-            </p>
-            <div class="dialog-actions">
-              <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer"
-                >Obtenir un jeton ↗</a
-              ><button type="submit" class="solid">Connecter</button>
-            </div>
-          </form>
-          <button type="button" class="ghost" hidden data-disconnect>Déconnecter le jeton</button>
+
         </section>
 
         <p class="help-copy" lang="en">

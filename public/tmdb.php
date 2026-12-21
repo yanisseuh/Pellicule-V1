@@ -27,7 +27,7 @@ $configured = ($apiKey !== '' || $token !== '') && function_exists('curl_init');
 if ($action === 'status') {
     respond(200, ['configured' => $configured]);
 }
-if (!in_array($action, ['search', 'discover'], true)) {
+if (!in_array($action, ['search', 'discover', 'detail'], true)) {
     respond(400, ['error' => 'Action inconnue.']);
 }
 if (!$configured) {
@@ -40,7 +40,13 @@ if (!$page) {
 }
 $params = ['language' => 'fr-FR', 'page' => $page, 'include_adult' => 'false'];
 $type = '';
-if ($action === 'discover') {
+if ($action === 'detail') {
+    $type = $_GET['type'] ?? '';
+    $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
+    if (!in_array($type,['movie','tv'],true) || $id < 1) respond(422,['error'=>'Titre invalide.']);
+    $path = $type.'/'.$id;
+    $params = ['language'=>'fr-FR','append_to_response'=>'credits,videos,watch/providers,similar'];
+} elseif ($action === 'discover') {
     $type = $_GET['type'] ?? 'movie';
     if (!in_array($type, ['movie', 'tv'], true)) {
         respond(422, ['error' => 'Type invalide.']);
@@ -56,6 +62,11 @@ if ($action === 'discover') {
     $params['query'] = $query;
 }
 
+$cache = sys_get_temp_dir().'/pellicule-cache-'.hash('sha256','v2:'.$path.http_build_query($params));
+if (is_file($cache) && filemtime($cache)>time()-900) {
+    $hit = json_decode((string)@file_get_contents($cache),true);
+    if (is_array($hit)) respond(200,$hit);
+}
 $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 $rateFile = sys_get_temp_dir() . '/pellicule-tmdb-' . hash('sha256', $ip);
 try {
@@ -101,8 +112,16 @@ if ($responseBody === false || $statusCode < 200 || $statusCode >= 300) {
 }
 
 $decoded = json_decode($responseBody, true);
-if (!is_array($decoded) || !is_array($decoded['results'] ?? null)) {
+if (!is_array($decoded) || ($action !== 'detail' && !is_array($decoded['results'] ?? null))) {
     respond(502, ['error' => 'Réponse TMDB invalide.']);
 }
 
-respond(200, catalogPage($decoded, $type, $page));
+$payload = $action === 'detail' ? titleDetails($decoded,$type) : catalogPage($decoded,$type,$page);
+if (!$payload) respond(404,['error'=>'Titre indisponible.']);
+@file_put_contents($cache,json_encode($payload),LOCK_EX);
+if (random_int(1,100) === 1) {
+    foreach (glob(sys_get_temp_dir().'/pellicule-cache-*') ?: [] as $file) {
+        if (@filemtime($file)<time()-900) @unlink($file);
+    }
+}
+respond(200,$payload);
